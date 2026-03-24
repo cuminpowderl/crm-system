@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>CRM 客户事件跟进系统</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --color-primary: #9da9a0;
+      --color-secondary: #b7b5c9;
+      --color-accent: #e9b7b8;
+      --color-bg: #f8fafb;
+      --color-card: #fff;
+      --color-text: #2b2b2b;
+      --color-border: #e0e0e0;
+      --color-shadow: 0 4px 20px 0 rgba(164, 172, 171, .12);
+      --color-tag-phone: #b5c9c3;
+      --color-tag-meeting: #a3b18a;
+      --color-tag-visit: #d0b8ac;
+      --color-tag-email: #c8bafc;
+      --color-tag-wechat: #e9b7b8;
+      --color-tag-expo: #9aaec6;
+      --color-tag-other: #b3b3b3;
+
+      --font-main: 'Inter', 'Segoe UI', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+      --radius: 18px;
+    }
+
+    html, body {
+      background: var(--color-bg);
+      font-family: var(--font-main);
+      margin: 0;
+      padding: 0;
+      color: var(--color-text);
+      min-height: 100vh;
+    }
+    * { box-sizing: border-box; }
+    .crm-root {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      min-height: 100vh;
+      width: 100vw;
+      background: var(--color-bg);
+      max-width: 100vw;
+      max-height: 100vh;
+      overflow: hidden;
+    }
+    /* 客户列表 */
+    .client-list {
+      width: 340px;
+      min-width: 210px;
+      max-width: 90vw;
+      background: var(--color-card);
+      box-shadow: var(--color-shadow);
+      padding: 32px 0 0 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      display: flex;
+      flex-direction: column;
+      transition: width .2s;
+      overflow-y: auto;
+      border-right: 1px solid var(--color-border);
+    }
+    .client-list h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+      margin: 0 0 12px 36px;
+    }
+    .client-ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .client-li {
+      padding: 16px 32px 16px 36px;
+      border-radius: 0 26px 26px 0;
+      display: flex;
+      flex-direction: column;
+      margin: 0 0 6px 0;
+      cursor: pointer;
+      transition: background .18s;
+      border-left: 4px solid transparent;
+      gap:2px;
+    }
+    .client-li.active {
+      background: var(--color-secondary);
+      border-left: 4px solid var(--color-accent);
+      color: #fff;
+    }
+    .client-li .client-name {
+      font-size: 1.05rem;
+      font-weight: bold;
+    }
+    .client-li .client-company {
+      color: #888;
+      font-size: .98rem;
+      opacity:.75;
+      margin-top: 1px;
+    }
+    @media (max-width: 900px) {
+      .crm-root { flex-direction: column;}
+      .client-list { flex-direction: row; width: 100vw; border-radius: 0; border-right:none; border-bottom:1px solid var(--color-border); min-width:0; padding: 15px 0 0 0;}
+    }
+    /* 右侧主区 */
+    .main-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+      padding: 0;
+      background: var(--color-bg);
+      align-items: stretch;
+      position:relative;
+    }
+    /* 客户详情卡片 */
+    .client-detail-card {
+      background: var(--color-card);
+      margin: 32px 32px 18px 32px;
+      box-shadow: var(--color-shadow);
+      border-radius: var(--radius);
+      padding: 23px 26px 18px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .client-detail-card h3 {
+      font-size: 1.32rem;
+      margin: 0 0 2px 0;
+      font-weight: 600;
+    }
+    .client-detail-card .company-name {
+      color: var(--color-primary);
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+    .client-detail-card .desc {
+      color: #888;
+      font-size: .99rem;
+      margin-top: 4px;
+    }
+    /* 跟进表单 */
+    .followup-form-card {
+      background: var(--color-card);
+      margin: 0 32px 18px 32px;
+      box-shadow: var(--color-shadow);
+      border-radius: var(--radius);
+      padding: 20px 26px 15px 26px;
+    }
+    .followup-form {
+      display: flex;
+      flex-wrap: wrap;
+      flex-direction: row;
+      gap: 14px 2vw;
+      align-items: flex-end;
+    }
+    @media (max-width: 600px) {
+      .client-detail-card, .followup-form-card, .history-card, .kpi-card {
+        margin: 14px 3% 10px 3%;
+        padding-left:6vw; padding-right:6vw;
+      }
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 110px;
+      flex:1;
+    }
+    .form-group label {
+      font-size: .96rem;
+      margin-bottom: 5px;
+      color: #4a4a4a;
+    }
+    .form-group select, .form-group textarea {
+      border-radius: 10px;
+      border: 1px solid var(--color-border);
+      font-size: 1rem;
+      padding: 8px 10px;
+      outline: none;
+      font-family: inherit;
+      margin-bottom: 3px;
+      transition:.12s border;
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 35px;
+      max-height: 120px;
+    }
+    .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--color-primary);
+    }
+    .form-actions {
+      flex-shrink:0;
+      display: flex;
+      align-items: flex-end;
+      min-width:110px;
+      margin-bottom:10px;
+    }
+    .followup-btn {
+      padding: 8px 28px;
+      background: var(--color-accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      box-shadow: 0 3px 8px 0 rgba(255,183,184,.13);
+      cursor: pointer;
+      transition:.15s background;
+    }
+    .followup-btn:hover {
+      background: #d79898;
+    }
+    /* 历史跟进列表 */
+    .history-card {
+      background: var(--color-card);
+      margin: 0 32px 20px 32px;
+      border-radius: var(--radius);
+      box-shadow: var(--color-shadow);
+      padding: 20px 0 7px 0;
+      min-height: 80px;
+      max-height: 285px;
+      overflow-y: auto;
+      transition:box-shadow .23s;
+    }
+    @media (max-width: 600px) {
+      .history-card { max-height: none;}
+    }
+    .history-title-row {
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      padding:0 26px 10px 26px;
+    }
+    .history-title-row h4 {
+      margin:0; font-size: 1.11rem;
+      font-weight:600;
+      letter-spacing:.01em;
+    }
+    .history-list {
+      list-style:none;
+      margin:0; padding:0;
+    }
+    .history-li {
+      display:flex;
+      align-items:flex-start;
+      border-bottom:1px dashed #eee;
+      padding: 15px 26px;
+      gap:15px;
+      transition:background .11s;
+    }
+    .history-li:last-child { border-bottom:none;}
+    .followup-tag {
+      font-size: .91rem;
+      font-weight: 500;
+      padding: 3px 14px;
+      border-radius: 8px;
+      margin-right: 2px;
+      margin-top:1px;
+      color: #fff;
+      display: inline-block;
+      min-width: 66px;
+      text-align: center;
+      letter-spacing:.01em;
+      box-shadow: 0 1px 4px 0 rgba(164, 172, 171, .11);
+    }
+    .tag-phone { background: var(--color-tag-phone);}
+    .tag-meeting { background: var(--color-tag-meeting);}
+    .tag-visit { background: var(--color-tag-visit);}
+    .tag-email { background: var(--color-tag-email);}
+    .tag-wechat { background: var(--color-tag-wechat);}
+    .tag-expo { background: var(--color-tag-expo);}
+    .tag-other { background: var(--color-tag-other);}
+    .history-content {
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .history-content-main {
+      font-size: 1rem;
+      color: #384048;
+      word-break: break-all;
+      margin-bottom: 1px;
+    }
+    .history-meta {
+      color: #aaa;
+      font-size: .90rem;
+      display:flex; align-items:center; gap:10px;
+    }
+    /* KPI板 */
+    .kpi-card {
+      background: var(--color-card);
+      margin: 0 32px 23px 32px;
+      border-radius: var(--radius);
+      padding: 16px 28px 19px 28px;
+      box-shadow: var(--color-shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 26px 36px;
+      font-size: 1.1rem;
+    }
+    .kpi-label {
+      color: var(--color-primary);
+      font-size:.99rem;
+      font-weight:500;
+      margin-right: 8px;
+    }
+    .kpi-value {
+      color: var(--color-accent);
+      font-size: 1.36rem;
+      font-weight:700;
+      margin-right:2px;
+    }
+    @media (max-width: 900px) {
+      .main-section {
+        min-height:60vh;
+      }
+      .kpi-card, .history-card, .client-detail-card, .followup-form-card {
+        margin-top:18px; margin-bottom:13px;
+      }
+    }
+    @media (max-width: 550px) {
+      .client-list {
+        padding: 9px 0 0 0;
+      }
+      .main-section {
+        padding:0;
+      }
+    }
+    /* 滚动条美化 */
+    ::-webkit-scrollbar {
+        width: 7px;
+        background: var(--color-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #e1e2e3;
+        border-radius: 11px;
+    }
+    /* 清空按钮样式 */
+    .clear-history-btn {
+      background: #fff4f4;
+      color: #d79898;
+      border: 1px solid #f2bbbb;
+      border-radius: 8px;
+      font-size: .97rem;
+      padding: 4px 16px;
+      cursor: pointer;
+      margin-left: 12px;
+      transition: background .13s, color .13s;
+    }
+    .clear-history-btn:hover {
+      background: #f8e2e2;
+      color: #af6060;
+    }
+  </style>
+</head>
+<body>
+  <div class="crm-root">
+    <aside class="client-list">
+      <h2>客户列表</h2>
+      <ul class="client-ul" id="client-ul"></ul>
+    </aside>
+    <main class="main-section">
+      <!-- 客户详情卡片 -->
+      <div class="client-detail-card" id="client-detail"></div>
+      <!-- 跟进表单 -->
+      <div class="followup-form-card">
+         <form class="followup-form" id="followup-form" autocomplete="off">
+           <div class="form-group">
+             <label for="followup-type">跟进类型</label>
+             <select id="followup-type" required>
+               <option value="">请选择</option>
+               <option value="phone">电话沟通</option>
+               <option value="meeting">线上会议</option>
+               <option value="visit">上门拜访</option>
+               <option value="email">邮件沟通</option>
+               <option value="wechat">微信沟通</option>
+               <option value="expo">线下展会</option>
+               <option value="other">其他</option>
+             </select>
+           </div>
+           <div class="form-group" style="flex:2;min-width:180px;">
+             <label for="followup-content">跟进内容</label>
+             <textarea id="followup-content" required maxlength="300" placeholder="请输入本次跟进详情"></textarea>
+           </div>
+           <div class="form-actions">
+             <button type="submit" class="followup-btn">提交跟进</button>
+           </div>
+         </form>
+      </div>
+      <!-- 跟进历史 -->
+      <div class="history-card">
+        <div class="history-title-row">
+          <h4>历史跟进</h4>
+          <span id="history-count" style="color:#b7b5c9;font-size:.98rem;"></span>
+          <button type="button" id="clear-history-btn" class="clear-history-btn">清空</button>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+      </div>
+      <!-- KPI区域 -->
+      <div class="kpi-card" id="kpi-card">
+      </div>
+    </main>
+  </div>
+  <script>
+    // ====== 预设客户数据，可调整 =========
+    const DEFAULT_CLIENTS = [
+      {id:'c1', name:'王伟', company:'阿里巴巴', desc:'重点客户·数字营销行业'},
+      {id:'c2', name:'李娜', company:'字节跳动', desc:'内容平台·快速增长'},
+      {id:'c3', name:'张强', company:'腾讯', desc:'企业服务·战略布局'},
+      {id:'c4', name:'陈静', company:'华为技术', desc:'云与终端一体客户'},
+      {id:'c5', name:'刘洋', company:'京东集团', desc:'零售科技·创新驱动'},
+      {id:'c6', name:'赵越', company:'小米集团', desc:'IoT生态·智能硬件'},
+      {id:'c7', name:'孙超', company:'美团', desc:'本地生活·数据驱动'},
+      {id:'c8', name:'周敏', company:'腾讯音乐', desc:'文娱互联·合作探索'}
+    ];
+    const FOLLOWUP_TYPE_MAP = {
+      'phone':   {name:'电话沟通', tag:'tag-phone'},
+      'meeting': {name:'线上会议', tag:'tag-meeting'},
+      'visit':   {name:'上门拜访', tag:'tag-visit'},
+      'email':   {name:'邮件沟通', tag:'tag-email'},
+      'wechat':  {name:'微信沟通', tag:'tag-wechat'},
+      'expo':    {name:'线下展会', tag:'tag-expo'},
+      'other':   {name:'其他', tag:'tag-other'}
+    };
+    // ====== localStorage key ==========
+    const KEY_CLIENTS = 'crm_clients_v1';
+    const KEY_SELECTED = 'crm_selected_id_v1';
+    const KEY_HISTORY = 'crm_followup_history_v1';
+
+    // ------- 客户列表渲染 ---------
+    function renderClientList() {
+      const ul = document.getElementById('client-ul');
+      let clients = getClientList();
+      const selectedId = getSelectedId();
+      ul.innerHTML = '';
+      for (const c of clients) {
+        const li = document.createElement('li');
+        li.className = 'client-li' + (c.id === selectedId ? ' active' : '');
+        li.dataset.id = c.id;
+        li.innerHTML = `<span class="client-name">${escapeHTML(c.name)}</span>
+          <span class="client-company">${escapeHTML(c.company)}</span>`;
+        li.onclick = () => {
+          setSelectedId(c.id);
+          renderClientList();
+          renderClientDetail();
+          renderHistory();
+          renderKPI();
+        };
+        ul.appendChild(li);
+      }
+    }
+    function getClientList() {
+      const str = localStorage.getItem(KEY_CLIENTS);
+      if (!str) return DEFAULT_CLIENTS.slice();
+      try {
+        const arr = JSON.parse(str);
+        if (!Array.isArray(arr)) throw 0;
+        return arr;
+      } catch {
+        localStorage.setItem(KEY_CLIENTS, JSON.stringify(DEFAULT_CLIENTS));
+        return DEFAULT_CLIENTS.slice();
+      }
+    }
+    // ------- 客户详情渲染 ---------
+    function renderClientDetail() {
+      const clients = getClientList();
+      const id = getSelectedId();
+      const c = clients.find(x=>x.id === id) || clients[0];
+      const el = document.getElementById('client-detail');
+      if (!c) {
+        el.innerHTML = '<span style="color:#b1b1b1;font-size:1.2rem;">未找到客户数据</span>';
+        return;
+      }
+      el.innerHTML = `
+        <h3>${escapeHTML(c.name)}</h3>
+        <div class="company-name">${escapeHTML(c.company)}</div>
+        <div class="desc">${c.desc ? escapeHTML(c.desc) : ''}</div>
+      `;
+    }
+    // ------- 选中客户 id -----------
+    function getSelectedId() {
+      let id = localStorage.getItem(KEY_SELECTED);
+      const clients = getClientList();
+      if (!id || !clients.some(c => c.id === id)) {
+        id = clients[0].id;
+        setSelectedId(id);
+      }
+      return id;
+    }
+    function setSelectedId(id) {
+      localStorage.setItem(KEY_SELECTED, id);
+    }
+    // ------ 跟进历史相关 ----------
+    function getHistory() {
+      let hs = [];
+      try {
+        hs = JSON.parse(localStorage.getItem(KEY_HISTORY)||"[]");
+      } catch { hs=[];}
+      return Array.isArray(hs) ? hs : [];
+    }
+    function saveHistory(arr) {
+      localStorage.setItem(KEY_HISTORY, JSON.stringify(arr));
+    }
+    function renderHistory() {
+      const id = getSelectedId();
+      const hsAll = getHistory();
+      const hs = hsAll.filter(x=>x.clientId === id).sort((a,b)=>b.time-a.time);
+      const ul = document.getElementById('history-list');
+      ul.innerHTML = (hs.length===0)? `<li style="color:#bbb;padding:14px 26px;">暂无跟进记录</li>`:'';
+      for (const h of hs) {
+        const typeMeta = FOLLOWUP_TYPE_MAP[h.type]||{name:h.type||'未知',tag:'tag-other'};
+        const tagClass = 'followup-tag ' + typeMeta.tag;
+        const content = escapeHTML(h.content||'');
+        ul.innerHTML += `<li class="history-li">
+           <span class="${tagClass}">${typeMeta.name}</span>
+           <div class="history-content">
+             <div class="history-content-main">${content}</div>
+             <div class="history-meta">
+               <span>${formatTime(h.time)}</span>
+             </div>
+           </div>
+         </li>`;
+      }
+      document.getElementById('history-count').textContent = hs.length>0? `共${hs.length}条`:'';
+    }
+    // ---- 清空单个客户历史记录功能 ----
+    document.addEventListener('DOMContentLoaded', function() {
+      const clearBtn = document.getElementById('clear-history-btn');
+      if (clearBtn) {
+        clearBtn.onclick = function() {
+          if (confirm('确定要清空内容吗？')) {
+            const clientId = getSelectedId();
+            let allHistory = getHistory();
+            allHistory = allHistory.filter(x => x.clientId !== clientId);
+            saveHistory(allHistory);
+            renderHistory();
+            renderKPI();
+          }
+        };
+      }
+    });
+    // ---- 历史提交事件 ---------
+    document.getElementById('followup-form').onsubmit = function(e){
+      e.preventDefault();
+      const type = document.getElementById('followup-type').value;
+      const content = document.getElementById('followup-content').value.trim();
+      if (!type || !content) return;
+      const selectedId = getSelectedId();
+      let allHistory = getHistory();
+      allHistory.push({
+        clientId: selectedId,
+        type,
+        content,
+        time: Date.now()
+      });
+      saveHistory(allHistory);
+      document.getElementById('followup-form').reset();
+      renderHistory();
+      renderKPI();
+    };
+    // ----- KPI 统计 ---------
+    function renderKPI() {
+      const all = getHistory();
+      const nowId = getSelectedId();
+      const nowClient = getClientList().find(x=>x.id===nowId)||{};
+      const total = all.length;
+      const ofCur = all.filter(x=>x.clientId === nowId).length;
+      // 类型分布
+      const typeCount = {};
+      for (const h of all) {
+        typeCount[h.type] = (typeCount[h.type]||0)+1;
+      }
+      const kpiCard = document.getElementById('kpi-card');
+      kpiCard.innerHTML = `
+        <span class="kpi-label">当前客户</span>
+        <span class="kpi-value">${ofCur||0}</span><span class="kpi-label">次跟进</span>
+        <span class="kpi-label" style="margin-left:26px;">全部客户</span>
+        <span class="kpi-value">${total}</span><span class="kpi-label">次跟进</span>
+      `;
+      // 各类型数量显示
+      for (const t in FOLLOWUP_TYPE_MAP) {
+        const n = typeCount[t]||0;
+        if (n>0) {
+          kpiCard.innerHTML += `
+            <span class="followup-tag ${FOLLOWUP_TYPE_MAP[t].tag}" style="margin-left:16px;">${FOLLOWUP_TYPE_MAP[t].name} ${n}</span>
+          `;
+        }
+      }
+    }
+    // ---- 时间格式化 -----
+    function formatTime(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      if (
+        d.getFullYear()===now.getFullYear()&&
+        d.getMonth()===now.getMonth()&&
+        d.getDate()===now.getDate()
+      ) {
+        return d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+      }
+      if (d.getFullYear()===now.getFullYear()) {
+        return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+      }
+      return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+    }
+    // ---- HTML转义 -------
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#39;");
+    }
+    // ---- 初始化数据 -----
+    function init() {
+      if (!localStorage.getItem(KEY_CLIENTS)) {
+        localStorage.setItem(KEY_CLIENTS, JSON.stringify(DEFAULT_CLIENTS));
+      }
+      if (!localStorage.getItem(KEY_SELECTED)) {
+        localStorage.setItem(KEY_SELECTED, DEFAULT_CLIENTS[0].id);
+      }
+      if (!localStorage.getItem(KEY_HISTORY)) {
+        localStorage.setItem(KEY_HISTORY, "[]");
+      }
+      renderClientList();
+      renderClientDetail();
+      renderHistory();
+      renderKPI();
+    }
+    init();
+    // 移动端表单点击优化体验
+    document.addEventListener('touchstart', function(){}, false);
+  </script>
+</body>
+</html>
